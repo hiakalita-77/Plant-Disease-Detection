@@ -1,0 +1,38 @@
+
+# Virtual environment
+.venv/
+venv/
+
+# IDE settings
+.idea/
+.vscode/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Datasets
+balanced_dataset_split/
+MergedBalancedDataset/
+plantdoc/
+plantvillage/
+
+# Cached features and outputs
+cached_features_93.70/
+ml_output/
+*.npy
+
+# Large trained models
+best_model.pkl
+hybrid_fusion_model_95.pkl
+hybrid_fusion_model_95plus.pkl
+plant_hybrid_stacking.pkl
+
+# Secrets
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Other files
+.ipynb_checkpoints/
+
