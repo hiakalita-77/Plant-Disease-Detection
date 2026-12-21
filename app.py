@@ -1,149 +1,293 @@
 
-# Plant Disease Detection Using Hybrid CNN and Stacking Ensemble
+import streamlit as st
+import numpy as np
+import joblib
 
-## About the Project
+from pathlib import Path
+from PIL import Image
+from huggingface_hub import hf_hub_download
 
-This project was developed to identify plant diseases using leaf images. Our main objective was to combine features from different CNN architectures and use a stacking ensemble classifier for disease prediction.
+from tensorflow.keras.applications import (
+    ResNet50,
+    DenseNet121,
+    MobileNetV2
+)
 
-We used ResNet50, DenseNet121 and MobileNetV2 for feature extraction. The extracted features are combined, scaled and passed to the trained classifier.
+from tensorflow.keras.applications.resnet50 import (
+    preprocess_input as resnet_preprocess
+)
 
-We also developed a simple web application using Streamlit where users can upload a leaf image and view the predicted disease along with its class probabilities.
+from tensorflow.keras.applications.densenet import (
+    preprocess_input as densenet_preprocess
+)
 
-## Technologies Used
+from tensorflow.keras.applications.mobilenet_v2 import (
+    preprocess_input as mobilenet_preprocess
+)
 
-- Python
-- TensorFlow
-- Keras
-- Scikit-learn
-- NumPy
-- Joblib
-- Pillow
-- Streamlit
-- Hugging Face Hub
+from tensorflow.keras.preprocessing.image import img_to_array
 
-## Dataset
 
-We used the PlantVillage and PlantDoc datasets for this project. Dataset preparation, augmentation, balancing and splitting were carried out before training.
+# Page configuration
+st.set_page_config(
+    page_title="Plant Disease Detection",
+    page_icon="🌿",
+    layout="centered"
+)
 
-The datasets and extracted feature files are not included in this repository due to their large size.
+BASE_DIR = Path(__file__).resolve().parent
 
-## Methodology
 
-1. Collection and preprocessing of leaf images.
-2. Feature extraction using ResNet50, DenseNet121 and MobileNetV2.
-3. Combination of extracted features.
-4. Feature scaling.
-5. Classification using a stacking ensemble model.
-6. Disease prediction through the Streamlit application.
+# Load trained model and CNN models
+@st.cache_resource
+def load_all():
 
-## Application Features
+    model_path = BASE_DIR / "plant_hybrid_stacking.pkl"
 
-- Upload leaf images in JPG, JPEG or PNG format.
-- Basic leaf image validation using green pixel ratio.
-- Plant disease prediction.
-- Display of class probabilities.
-- Automatic model downloading from Hugging Face when the local model is unavailable.
+    if not model_path.exists():
+        model_path = hf_hub_download(
+            repo_id="Hiakalita-77/Plant-Disease-Detection-Model",
+            filename="plant_hybrid_stacking.pkl"
+        )
 
-## Screenshots
+    model = joblib.load(model_path)
 
-### Application Dashboard
+    scaler = joblib.load(BASE_DIR / "scaler.pkl")
 
-![Dashboard](screenshots/dashboard.png)
+    label_encoder = joblib.load(
+        BASE_DIR / "label_encoder.pkl"
+    )
 
-### Disease Prediction and Class Probabilities
+    resnet = ResNet50(
+        weights="imagenet",
+        include_top=False,
+        pooling="avg",
+        input_shape=(224, 224, 3)
+    )
 
-![Prediction Results](screenshots/probabilities.png)
+    densenet = DenseNet121(
+        weights="imagenet",
+        include_top=False,
+        pooling="avg",
+        input_shape=(224, 224, 3)
+    )
 
-## Trained Model
+    mobilenet = MobileNetV2(
+        weights="imagenet",
+        include_top=False,
+        pooling="avg",
+        input_shape=(224, 224, 3)
+    )
 
-The trained stacking ensemble model is approximately 405 MB. Due to GitHub's file size limit, the model is hosted separately on Hugging Face.
+    return (
+        model,
+        scaler,
+        label_encoder,
+        resnet,
+        densenet,
+        mobilenet
+    )
 
-Model link:
 
-https://huggingface.co/Hiakalita-77/Plant-Disease-Detection-Model
+# Basic leaf image validation
+def is_leaf(image):
 
-Model file: `plant_hybrid_stacking.pkl`
+    image_array = np.array(image.convert("RGB"))
 
-The application uses the local model if it is available. Otherwise, it downloads the model from Hugging Face.
+    red = image_array[:, :, 0]
+    green = image_array[:, :, 1]
+    blue = image_array[:, :, 2]
 
-## Project Structure
+    green_pixels = (green > red) & (green > blue)
 
-```text
-Plant-Disease-Detection/
-├── app.py
-├── aug.py
-├── train.py
-├── trainn.py
-├── labelscsv.py
-├── split_dataset.py
-├── splitcount.py
-├── label_encoder.pkl
-├── scaler.pkl
-├── pca.pkl
-├── requirements.txt
-├── screenshots/
-│   ├── dashboard.png
-│   └── probabilities.png
-├── .gitignore
-└── README.md
-```
+    green_ratio = np.mean(green_pixels)
 
-## How to Run the Project
+    return green_ratio > 0.1
 
-Clone the repository:
 
-```bash
-git clone https://github.com/hiakalita-77/Plant-Disease-Detection.git
-```
+# Extract features from CNN models
+def extract_features(image, resnet, densenet, mobilenet):
 
-Open the project directory:
+    image = image.convert("RGB")
+    image = image.resize((224, 224))
 
-```bash
-cd Plant-Disease-Detection
-```
+    image_array = img_to_array(image)
+    image_array = np.expand_dims(image_array, axis=0)
 
-Install the required libraries:
+    resnet_features = resnet.predict(
+        resnet_preprocess(image_array.copy()),
+        verbose=0
+    )
 
-```bash
-pip install -r requirements.txt
-```
+    densenet_features = densenet.predict(
+        densenet_preprocess(image_array.copy()),
+        verbose=0
+    )
 
-Run the Streamlit application:
+    mobilenet_features = mobilenet.predict(
+        mobilenet_preprocess(image_array.copy()),
+        verbose=0
+    )
 
-```bash
-python -m streamlit run app.py
-```
+    combined_features = np.concatenate(
+        [
+            resnet_features,
+            densenet_features,
+            mobilenet_features
+        ],
+        axis=1
+    )
 
-Open the following address in your browser:
+    return combined_features
 
-http://localhost:8501
 
-An internet connection is required during the first run if the trained model and pretrained CNN weights are not available locally.
+# Application interface
+st.title("🌿 Plant Disease Detection")
 
-The project was developed and tested locally using Python 3.10.11.
+st.write(
+    "Plant disease classification using Hybrid CNN "
+    "and Stacking Ensemble Learning."
+)
 
-## Deployment
+st.write(
+    "Upload a plant leaf image to identify "
+    "the possible disease."
+)
 
-The trained model is hosted on Hugging Face. Online deployment of the Streamlit application is in progress.
+uploaded_file = st.file_uploader(
+    "Upload a leaf image",
+    type=["jpg", "jpeg", "png"]
+)
 
-## Future Scope
 
-- Improve disease classification performance.
-- Reduce model size and prediction time.
-- Include more plant species and disease categories.
-- Improve leaf image validation.
-- Make the application accessible online.
+# Image prediction
+if uploaded_file is not None:
 
-## Conclusion
+    try:
 
-Through this project, we explored the use of different CNN architectures for feature extraction and ensemble learning for plant disease classification. We also developed a simple interface to make disease prediction easier for users.
+        image = Image.open(uploaded_file).convert("RGB")
 
-This project was developed for academic purposes. The predictions should not be considered a substitute for professional agricultural advice.
+        st.image(
+            image,
+            caption="Uploaded Leaf Image",
+            use_container_width=True
+        )
 
-## Author
+        if not is_leaf(image):
 
-Hia Kalita
+            st.warning(
+                "The uploaded image may not contain "
+                "a valid plant leaf. Diseased leaves "
+                "may also have less green colour."
+            )
 
-B.Tech in Information Technology
+        if st.button("Predict Disease"):
 
-North Eastern Hill University, Shillong
+            with st.spinner(
+                "Loading models and analysing the image..."
+            ):
+
+                (
+                    model,
+                    scaler,
+                    label_encoder,
+                    resnet,
+                    densenet,
+                    mobilenet
+                ) = load_all()
+
+                features = extract_features(
+                    image,
+                    resnet,
+                    densenet,
+                    mobilenet
+                )
+
+                scaled_features = scaler.transform(features)
+
+                prediction = model.predict(scaled_features)
+
+                predicted_disease = label_encoder.inverse_transform(
+                    np.asarray(prediction, dtype=int)
+                )[0]
+
+                probabilities = model.predict_proba(
+                    scaled_features
+                )[0]
+
+                confidence = float(np.max(probabilities)) * 100
+
+            st.subheader("Prediction Result")
+
+            st.success(
+                f"Predicted Disease: {predicted_disease}"
+            )
+
+            st.metric(
+                "Model Confidence",
+                f"{confidence:.2f}%"
+            )
+
+            st.progress(
+                min(max(confidence / 100, 0.0), 1.0)
+            )
+
+            st.subheader("Class Probabilities")
+
+            class_names = label_encoder.inverse_transform(
+                np.asarray(model.classes_, dtype=int)
+            )
+
+            probability_results = {
+                str(class_name): round(float(probability) * 100, 2)
+                for class_name, probability in zip(
+                    class_names,
+                    probabilities
+                )
+            }
+
+            st.json(probability_results)
+
+    except Exception as e:
+
+        st.error(f"An error occurred: {e}")
+
+
+# Sidebar
+st.sidebar.header("About the Project")
+
+st.sidebar.write(
+    "This project combines features extracted from "
+    "three CNN architectures with a stacking "
+    "ensemble classifier."
+)
+
+st.sidebar.subheader("CNN Models")
+
+st.sidebar.write("- ResNet50")
+st.sidebar.write("- DenseNet121")
+st.sidebar.write("- MobileNetV2")
+
+st.sidebar.subheader("Datasets")
+
+st.sidebar.write("- PlantVillage")
+st.sidebar.write("- PlantDoc")
+
+st.sidebar.subheader("Project Links")
+
+st.sidebar.markdown(
+    "[GitHub Repository]"
+    "(https://github.com/hiakalita-77/Plant-Disease-Detection)"
+)
+
+st.sidebar.markdown(
+    "[Trained Model]"
+    "(https://huggingface.co/Hiakalita-77/Plant-Disease-Detection-Model)"
+)
+
+st.divider()
+
+st.caption(
+    "Developed for academic purposes. Predictions "
+    "should not replace professional agricultural advice."
+)

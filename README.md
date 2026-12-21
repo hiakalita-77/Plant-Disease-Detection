@@ -3,43 +3,46 @@
 
 ## About the Project
 
-This project was developed to identify plant diseases using leaf images. The main idea behind this project is to combine features from different CNN models and use a stacking ensemble classifier for disease prediction.
+This project was developed to identify plant diseases using leaf images. Our main objective was to combine features from different CNN architectures and use a stacking ensemble classifier for disease prediction.
 
 We used ResNet50, DenseNet121 and MobileNetV2 for feature extraction. The extracted features are combined, scaled and passed to the trained classifier.
 
-A simple web application was developed using Streamlit, where users can upload a leaf image and view the predicted disease along with its class probabilities.
+We also developed a simple web application using Streamlit where users can upload a leaf image and view the predicted disease along with its class probabilities.
 
 ## Technologies Used
 
 - Python
-- TensorFlow and Keras
+- TensorFlow
+- Keras
 - Scikit-learn
 - NumPy
 - Joblib
 - Pillow
 - Streamlit
+- Hugging Face Hub
 
 ## Dataset
 
-The project includes the PlantVillage and PlantDoc datasets. Dataset preparation, balancing and splitting were carried out before model training.
+We used the PlantVillage and PlantDoc datasets for this project. Dataset preparation, augmentation, balancing and splitting were carried out before training.
 
 The datasets and extracted feature files are not included in this repository due to their large size.
 
 ## Methodology
 
-1. Collect and preprocess plant leaf images.
-2. Extract features using ResNet50, DenseNet121 and MobileNetV2.
-3. Combine the extracted features.
-4. Apply feature scaling.
-5. Classify plant diseases using a stacking ensemble model.
-6. Display the prediction through the Streamlit application.
+1. Collection and preprocessing of leaf images.
+2. Feature extraction using ResNet50, DenseNet121 and MobileNetV2.
+3. Combination of extracted features.
+4. Feature scaling.
+5. Classification using a stacking ensemble model.
+6. Disease prediction through the Streamlit application.
 
 ## Application Features
 
-- Upload plant leaf images in JPG, JPEG or PNG format.
-- Check whether the uploaded image is likely to contain a leaf using a green pixel ratio.
-- Predict the plant disease.
-- Display class probabilities.
+- Upload leaf images in JPG, JPEG or PNG format.
+- Basic leaf image validation using green pixel ratio.
+- Plant disease prediction.
+- Display of class probabilities.
+- Automatic model downloading from Hugging Face when the local model is unavailable.
 
 ## Screenshots
 
@@ -47,9 +50,21 @@ The datasets and extracted feature files are not included in this repository due
 
 ![Dashboard](screenshots/dashboard.png)
 
-### Prediction and Class Probabilities
+### Disease Prediction and Class Probabilities
 
 ![Prediction Results](screenshots/probabilities.png)
+
+## Trained Model
+
+The trained stacking ensemble model is approximately 405 MB. Due to GitHub's file size limit, the model is hosted separately on Hugging Face.
+
+Model link:
+
+https://huggingface.co/Hiakalita-77/Plant-Disease-Detection-Model
+
+Model file: `plant_hybrid_stacking.pkl`
+
+The application uses the local model if it is available. Otherwise, it downloads the model from Hugging Face.
 
 ## Project Structure
 
@@ -73,12 +88,17 @@ Plant-Disease-Detection/
 └── README.md
 ```
 
-## How to Run
+## How to Run the Project
 
 Clone the repository:
 
 ```bash
 git clone https://github.com/hiakalita-77/Plant-Disease-Detection.git
+```
+
+Open the project directory:
+
+```bash
 cd Plant-Disease-Detection
 ```
 
@@ -88,41 +108,42 @@ Install the required libraries:
 pip install -r requirements.txt
 ```
 
-Place the trained model file `plant_hybrid_stacking.pkl`
-in the project folder before running the application.
-
-Run the application:
+Run the Streamlit application:
 
 ```bash
 python -m streamlit run app.py
 ```
 
-Open http://localhost:8501 in your browser.
+Open the following address in your browser:
 
-## Note
+http://localhost:8501
 
-The trained stacking model is approximately 405 MB and is not included in this repository because of GitHub's regular file size limit.
+An internet connection is required during the first run if the trained model and pretrained CNN weights are not available locally.
 
-The application was run locally using Python 3.10.11. An internet connection may be required to download the pretrained CNN weights during the first run.
+The project was developed and tested locally using Python 3.10.11.
+
+## Deployment
+
+The trained model is hosted on Hugging Face. Online deployment of the Streamlit application is in progress.
 
 ## Future Scope
 
-- Improve the classification performance.
-- Reduce the model size and prediction time.
+- Improve disease classification performance.
+- Reduce model size and prediction time.
+- Include more plant species and disease categories.
 - Improve leaf image validation.
-- Include more plant disease categories.
-- Deploy the application online.
+- Make the application accessible online.
 
 ## Conclusion
 
-Through this project, we explored how features from different CNN architectures can be combined for plant disease classification. We also developed a Streamlit application to make the trained model easier to use.
+Through this project, we explored the use of different CNN architectures for feature extraction and ensemble learning for plant disease classification. We also developed a simple interface to make disease prediction easier for users.
 
-This project was developed for academic purposes.
+This project was developed for academic purposes. The predictions should not be considered a substitute for professional agricultural advice.
 
 ## Author
 
 Hia Kalita
 
-B.Tech, Information Technology
+B.Tech in Information Technology
 
 North Eastern Hill University, Shillong
