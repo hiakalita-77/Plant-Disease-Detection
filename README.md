@@ -122,9 +122,14 @@ An internet connection is required during the first run if the trained model and
 
 The project was developed and tested locally using Python 3.10.11.
 
-## Deployment
 
-The trained model is hosted on Hugging Face. Online deployment of the Streamlit application is in progress.
+## Live Application
+
+The application is deployed on Streamlit Cloud, and the trained model is hosted on Hugging Face.
+
+[Live Demo](https://plant-disease-detection-hia1.streamlit.app/)
+
+[Trained Model](https://huggingface.co/Hiakalita-77/Plant-Disease-Detection-Model)
 
 ## Future Scope
 
