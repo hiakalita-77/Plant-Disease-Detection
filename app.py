@@ -1,4 +1,6 @@
 
+import logging
+
 import streamlit as st
 import numpy as np
 import joblib
@@ -178,6 +180,17 @@ def extract_features(image, resnet, densenet, mobilenet):
     return combined_features
 
 
+def predict_leaf(image):
+    model, scaler, encoder, resnet, densenet, mobilenet = load_all()
+    features = extract_features(image, resnet, densenet, mobilenet)
+    scaled = scaler.transform(features)
+    prediction = model.predict(scaled)
+    disease = encoder.inverse_transform(np.asarray(prediction, dtype=int))[0]
+    probabilities = model.predict_proba(scaled)[0]
+    classes = encoder.inverse_transform(np.asarray(model.classes_, dtype=int))
+    return disease, probabilities, classes
+
+
 # Application interface
 st.title("🌿 Plant Disease Detection")
 
@@ -241,34 +254,16 @@ if image_source is not None:
                 "Loading models and analysing the image..."
             ):
 
-                (
-                    model,
-                    scaler,
-                    label_encoder,
-                    resnet,
-                    densenet,
-                    mobilenet
-                ) = load_all()
+                try:
+                    result = predict_leaf(image)
+                except IndexError as exc:
+                    # The first request on Cloud can fail while the models warm up.
+                    if str(exc) != "pop from empty list":
+                        raise
+                    logging.exception("First prediction failed. Retrying once.")
+                    result = predict_leaf(image)
 
-                features = extract_features(
-                    image,
-                    resnet,
-                    densenet,
-                    mobilenet
-                )
-
-                scaled_features = scaler.transform(features)
-
-                prediction = model.predict(scaled_features)
-
-                predicted_disease = label_encoder.inverse_transform(
-                    np.asarray(prediction, dtype=int)
-                )[0]
-
-                probabilities = model.predict_proba(
-                    scaled_features
-                )[0]
-
+                predicted_disease, probabilities, class_names = result
                 confidence = float(np.max(probabilities)) * 100
 
             st.subheader("Prediction Result")
@@ -287,10 +282,6 @@ if image_source is not None:
             )
 
             st.subheader("Class Probabilities")
-
-            class_names = label_encoder.inverse_transform(
-                np.asarray(model.classes_, dtype=int)
-            )
 
             probability_results = {
                 str(class_name): round(float(probability) * 100, 2)
