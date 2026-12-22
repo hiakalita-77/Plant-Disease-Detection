@@ -127,7 +127,7 @@ The project was developed and tested locally using Python 3.10.11.
 
 The application is deployed on Streamlit Cloud, and the trained model is hosted on Hugging Face.
 
-[Live Demo](https://plant-disease-detection-hia1.streamlit.app/)
+[Live Demo](https://plant-disease-detection-hia.streamlit.app/)
 
 [Trained Model](https://huggingface.co/Hiakalita-77/Plant-Disease-Detection-Model)
 
