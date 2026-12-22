@@ -1,6 +1,10 @@
 
 # Plant Disease Detection Using Hybrid CNN and Stacking Ensemble
 
+[Live Demo](https://plant-disease-detection-hia.streamlit.app/) · [Trained Model](https://huggingface.co/Hiakalita-77/Plant-Disease-Detection-Model)
+
+Open **Try a sample**, choose a tomato leaf and click **Predict Disease**. You can also select **Upload a photo** to try your own JPG or PNG. The first prediction may take a little longer while the app loads the models.
+
 ## About the Project
 
 This project was developed to identify plant diseases using leaf images. Our main objective was to combine features from different CNN architectures and use a stacking ensemble classifier for disease prediction.
@@ -25,7 +29,14 @@ We also developed a simple web application using Streamlit where users can uploa
 
 We used the PlantVillage and PlantDoc datasets for this project. Dataset preparation, augmentation, balancing and splitting were carried out before training.
 
-The datasets and extracted feature files are not included in this repository due to their large size.
+We included three sample photos so you can try the app without downloading the full datasets. The labels below come from PlantVillage. The app runs the model on the selected photo to make its own prediction.
+
+| Yellow leaf curl | Target spot | Leaf mold |
+| --- | --- | --- |
+| [![Yellow leaf curl](sample_data/yellow_virus.jpg)](sample_data/yellow_virus.jpg) | [![Target spot](sample_data/target_spot.jpg)](sample_data/target_spot.jpg) | [![Leaf mold](sample_data/leaf_mold.jpg)](sample_data/leaf_mold.jpg) |
+| [Original photo](https://github.com/spMohanty/PlantVillage-Dataset/blob/7f7ecc7e1eaca78107e3affe7cb5abd9427e139a/raw/color/Tomato___Tomato_Yellow_Leaf_Curl_Virus/0036c89d-7743-4895-9fcf-b8d2c1fc8455___YLCV_NREC%200313.JPG) | [Original photo](https://github.com/spMohanty/PlantVillage-Dataset/blob/7f7ecc7e1eaca78107e3affe7cb5abd9427e139a/raw/color/Tomato___Target_Spot/0044d10f-7062-4655-8abd-9fffc5b2f152___Com.G_TgS_FL%207908.JPG) | [Original photo](https://github.com/spMohanty/PlantVillage-Dataset/blob/7f7ecc7e1eaca78107e3affe7cb5abd9427e139a/raw/color/Tomato___Leaf_Mold/0160c3b5-d89e-40e5-a313-49ae1524040a___Crnl_L.Mold%206823.JPG) |
+
+Photos from [PlantVillage](https://huggingface.co/datasets/mohanty/PlantVillage) by Sharada P. Mohanty, David P. Hughes and Marcel Salathé, [2016](https://doi.org/10.3389/fpls.2016.01419). The images are unchanged apart from their filenames and are shared under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 
 ## Methodology
 
@@ -81,6 +92,10 @@ Plant-Disease-Detection/
 ├── scaler.pkl
 ├── pca.pkl
 ├── requirements.txt
+├── sample_data/
+│   ├── yellow_virus.jpg
+│   ├── target_spot.jpg
+│   └── leaf_mold.jpg
 ├── screenshots/
 │   ├── dashboard.png
 │   └── probabilities.png
@@ -123,21 +138,12 @@ An internet connection is required during the first run if the trained model and
 The project was developed and tested locally using Python 3.10.11.
 
 
-## Live Application
-
-The application is deployed on Streamlit Cloud, and the trained model is hosted on Hugging Face.
-
-[Live Demo](https://plant-disease-detection-hia.streamlit.app/)
-
-[Trained Model](https://huggingface.co/Hiakalita-77/Plant-Disease-Detection-Model)
-
 ## Future Scope
 
 - Improve disease classification performance.
 - Reduce model size and prediction time.
 - Include more plant species and disease categories.
 - Improve leaf image validation.
-- Make the application accessible online.
 
 ## Conclusion
 

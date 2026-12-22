@@ -36,6 +36,43 @@ st.set_page_config(
 )
 
 BASE_DIR = Path(__file__).resolve().parent
+SAMPLE_DIR = BASE_DIR / "sample_data"
+SAMPLES = {
+    "Yellow leaf curl": "yellow_virus.jpg",
+    "Target spot": "target_spot.jpg",
+    "Leaf mold": "leaf_mold.jpg",
+}
+
+
+def select_sample(filename):
+    st.session_state.selected_leaf = filename
+
+
+def choose_sample():
+    available = {
+        label: filename for label, filename in SAMPLES.items()
+        if (SAMPLE_DIR / filename).is_file()
+    }
+    if not available:
+        st.info("Sample photos are unavailable. Choose Upload a photo to use your own.")
+        return None
+
+    if st.session_state.get("selected_leaf") not in available.values():
+        select_sample(next(iter(available.values())))
+
+    st.caption("Select a tomato leaf, then click Predict Disease. The labels below are from the dataset.")
+    for column, (label, filename) in zip(st.columns(len(available)), available.items()):
+        selected = st.session_state.selected_leaf == filename
+        column.image(str(SAMPLE_DIR / filename), width="stretch")
+        column.button(
+            label,
+            key=filename,
+            icon=":material/check_circle:" if selected else ":material/radio_button_unchecked:",
+            on_click=select_sample,
+            args=(filename,),
+            width="stretch",
+        )
+    return SAMPLE_DIR / st.session_state.selected_leaf
 
 
 # Load trained model and CNN models
@@ -149,29 +186,32 @@ st.write(
     "and Stacking Ensemble Learning."
 )
 
-st.write(
-    "Upload a plant leaf image to identify "
-    "the possible disease."
+source = st.radio(
+    "Image source",
+    ["Try a sample", "Upload a photo"],
+    horizontal=True,
+    label_visibility="collapsed",
 )
-
-uploaded_file = st.file_uploader(
-    "Upload a leaf image",
-    type=["jpg", "jpeg", "png"]
-)
+using_sample = source == "Try a sample"
+if using_sample:
+    image_source = choose_sample()
+    st.caption(
+        "Photos from [PlantVillage](https://github.com/spMohanty/PlantVillage-Dataset) "
+        "by Mohanty, Hughes and Salathé · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)"
+    )
+else:
+    image_source = st.file_uploader("Upload a leaf image", type=["jpg", "jpeg", "png"])
 
 
 # Image prediction
-if uploaded_file is not None:
+if image_source is not None:
 
     try:
 
-        image = Image.open(uploaded_file).convert("RGB")
-
-        st.image(
-            image,
-            caption="Uploaded Leaf Image",
-            use_container_width=True
-        )
+        with Image.open(image_source) as photo:
+            image = photo.convert("RGB")
+        if not using_sample:
+            st.image(image, caption="Uploaded Leaf Image", width="stretch")
 
         if not is_leaf(image):
 
@@ -181,7 +221,21 @@ if uploaded_file is not None:
                 "may also have less green colour."
             )
 
-        if st.button("Predict Disease"):
+        if using_sample:
+            action, download = st.columns(2)
+            download.download_button(
+                "Download sample",
+                data=image_source.read_bytes(),
+                file_name=image_source.name,
+                mime="image/jpeg",
+                icon=":material/download:",
+                on_click="ignore",
+                width="stretch",
+            )
+        else:
+            action = st.container()
+
+        if action.button("Predict Disease", type="primary", width="stretch"):
 
             with st.spinner(
                 "Loading models and analysing the image..."
